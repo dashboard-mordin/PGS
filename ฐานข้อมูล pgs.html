@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบฐานข้อมูลโครงการเกษตรอินทรีย์ PGS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- เรียกใช้ Google Charts API และ SheetJS สำหรับดาวน์โหลด Excel -->
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background: linear-gradient(135deg, #fdfbf7 0%, #f4f1ea 100%) !important;
+            min-height: 100vh;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .google-visualization-tooltip {
+            border-radius: 8px !important;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+            border: 1px solid #e2e8f0 !important;
+            z-index: 50 !important;
+            pointer-events: none !important;
+        }
+        input::-webkit-calendar-picker-indicator {
+            opacity: 100;
+            cursor: pointer;
+            color: #2e7d32;
+        }
+
+        .bg-sidebar {
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+        }
+        .bg-header-gradient { 
+            background: linear-gradient(180deg, #1b5e20 0%, #2e7d32 100%) !important; 
+        }
+        
+        .card-1 { background: linear-gradient(135deg, #e9edc9, #d4e09b) !important; border: none !important; }
+        .card-2 { background: linear-gradient(135deg, #c8e6c9, #a5d6a7) !important; border: none !important; }
+        .card-3 { background: linear-gradient(135deg, #ffecb3, #ffe082) !important; border: none !important; }
+        .kpi-text { color: #1b5e20; text-shadow: 1px 1px 0px rgba(255,255,255,0.6); }
+        .kpi-label { color: #4e342e; font-weight: 600; }
+
+        .box-gradient {
+            background: linear-gradient(180deg, #ffffff 0%, #f1f8e9 100%) !important;
+            position: relative; 
+            overflow: hidden; 
+            border: 1px solid rgba(255,255,255,0.9) !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05) !important;
+        }
+        .box-gradient::before {
+            content: ""; 
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background-image: url('https://www.transparenttextures.com/patterns/floral-motif.png');
+            opacity: 0.15; 
+            pointer-events: none; 
+            z-index: 0;
+        }
+        .relative-z { position: relative; z-index: 1; }
+        
+        .chart-title {
+            color: #2e7d32;
+            border-bottom: 2px dashed rgba(38, 89, 50, 0.2);
+            padding-bottom: 10px;
+        }
+
+        .custom-th { 
+            background-color: #2e7d32 !important; 
+            color: white !important; 
+            border-bottom: none !important;
+        }
+        .custom-tbody tr:hover { background-color: #f1f8e9 !important; }
+    </style>
+</head>
+<body class="overflow-hidden flex flex-col md:flex-row">
+
+    <!-- แผงเมนูด้านซ้าย (Sidebar) จะถูกซ่อนอัตโนมัติในหน้าแรก และแสดงขึ้นมาเมื่อเข้า Dashboard -->
+    <aside id="sidebar-container" class="hidden w-full md:w-80 bg-sidebar shadow-xl flex-col h-auto md:h-screen z-20 flex-shrink-0">
+        <div class="bg-header-gradient text-white p-6 text-center shadow-md">
+            <div class="w-24 h-24 mx-auto bg-white rounded-full flex items-center justify-center mb-4 shadow-lg overflow-hidden border-4 border-white/20">
+                <img src="https://i.postimg.cc/J7cytCx5/pgs-removebg-preview.png" alt="โลโก้ PGS" class="w-full h-full object-contain p-2">
+            </div>
+            <h1 class="text-xl font-bold leading-tight drop-shadow-md">ระบบฐานข้อมูลโครงการ<br>เกษตรอินทรีย์ PGS</h1>
+            <p class="text-sm mt-3 text-green-100 font-light leading-snug">กรมพัฒนาที่ดิน — Land Development<br>Department</p>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5">
+            <h2 class="text-sm font-semibold text-gray-500 mb-3 tracking-wide">เลือกชุดข้อมูล</h2>
+            <div class="space-y-2 mb-8">
+                <button onclick="loadData('เกษตรอินทรีย์ขั้นที่ 1-3 ')" id="btn-sheet1" class="w-full text-left px-4 py-3 bg-gray-50 hover:bg-green-50 border border-gray-200 rounded-lg transition-colors text-gray-700 font-medium focus:ring-2 focus:ring-green-600 shadow-sm">
+                    🌿 กลุ่มเกษตรอินทรีย์ขั้นที่ 1-3
+                </button>
+                <button onclick="loadData('เกษตรอินทรีย์ที่ได้ใบรับรอง')" id="btn-sheet2" class="w-full text-left px-4 py-3 bg-gray-50 hover:bg-green-50 border border-gray-200 rounded-lg transition-colors text-gray-700 font-medium focus:ring-2 focus:ring-green-600 shadow-sm">
+                    📜 กลุ่มเกษตรอินทรีย์ที่ได้ใบรับรอง
+                </button>
+            </div>
+
+            <!-- ตัวกรอง: ขั้นที่ 1-3 -->
+            <div id="filter-sheet1" class="hidden space-y-4">
+                <h2 class="text-sm font-semibold text-[#4e342e] border-b border-gray-200 pb-2 tracking-wide">🔍 ตัวกรองอัจฉริยะ (ขั้น 1-3)</h2>
+                <div>
+                    <label class="block text-sm kpi-label mb-1">ค้นหาชื่อกลุ่ม</label>
+                    <input type="text" id="search-group-1" onkeyup="debounceSearch(1)" placeholder="พิมพ์ชื่อกลุ่ม..." class="w-full text-sm border border-gray-300 rounded p-2 focus:ring-green-600 focus:border-green-600 bg-gray-50 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm kpi-label mb-1">สถานะเกษตรอินทรีย์</label>
+                    <select id="filter-status-1" onchange="handleStatusChangeSheet1()" class="w-full text-sm border border-gray-300 rounded p-2 focus:ring-green-600 focus:border-green-600 bg-gray-50 outline-none">
+                        <option value="all">-- สถานะทั้งหมด --</option>
+                        <option value="กลุ่มขั้นที่ 1">ขั้นที่ 1</option>
+                        <option value="กลุ่มขั้นที่ 2">ขั้นที่ 2</option>
+                        <option value="กลุ่มขั้นที่ 3">ขั้นที่ 3</option>
+                    </select>
+                </div>
+                <div class="relative" id="custom-select-wrapper-1">
+                    <label class="block text-sm kpi-label mb-1">สพด. ที่รับผิดชอบ</label>
+                    <button type="button" onclick="toggleDropdown(1)" id="dropdown-btn-1" class="w-full text-left text-sm border border-gray-300 rounded p-2 bg-gray-50 flex justify-between items-center focus:ring-2 focus:ring-green-600 outline-none">
+                        <span id="selected-text-1">-- ทุก สพด. --</span>
+                        <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    
+                    <div id="dropdown-menu-1" class="hidden absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-md shadow-xl z-50 p-2">
+                        <input type="text" id="search-prov-input-1" onkeyup="filterProvinceList(1)" placeholder="🔍 พิมพ์เพื่อค้นหาจังหวัด..." class="w-full text-sm border border-gray-300 rounded p-2 mb-2 focus:ring-green-600 focus:border-green-600 outline-none">
+                        <div id="prov-options-list-1" class="max-h-48 overflow-y-auto space-y-1"></div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-gray-200 space-y-2 mt-4">
+                    <button onclick="resetFilters(1)" class="w-full py-2.5 bg-[#795548] hover:bg-[#5d4037] text-white text-sm font-medium rounded-lg transition-transform hover:-translate-y-0.5 flex items-center justify-center gap-2 shadow-sm">
+                        <span>🔄 ล้างข้อมูลตัวกรอง</span>
+                    </button>
+                    <button onclick="exportToExcel()" class="w-full py-2.5 bg-[#2e7d32] hover:bg-[#1b5e20] text-white text-sm font-medium rounded-lg transition-transform hover:-translate-y-0.5 flex items-center justify-center gap-2 shadow-sm shadow-green-900/20">
+                        <span>📥 ดาวน์โหลด Excel (.xlsx)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ตัวกรอง: ใบรับรอง -->
+            <div id="filter-sheet2" class="hidden space-y-4">
+                <h2 class="text-sm font-semibold text-[#4e342e] border-b border-gray-200 pb-2 tracking-wide">🔍 ตัวกรองอัจฉริยะ (ใบรับรอง)</h2>
+                <div>
+                    <label class="block text-sm kpi-label mb-1">ค้นหาชื่อกลุ่ม</label>
+                    <input type="text" id="search-group-2" onkeyup="debounceSearch(2)" placeholder="พิมพ์ชื่อกลุ่ม..." class="w-full text-sm border border-gray-300 rounded p-2 focus:ring-green-600 focus:border-green-600 bg-gray-50 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm kpi-label mb-1">หน่วยงาน (สพข.)</label>
+                    <select id="filter-region-2" onchange="handleRegionChangeSheet2()" class="w-full text-sm border border-gray-300 rounded p-2 focus:ring-green-600 focus:border-green-600 bg-gray-50 outline-none">
+                        <option value="all">-- ทุก สพข. --</option>
+                        <option value="สพข.1">สพข.1</option>
+                        <option value="สพข.2">สพข.2</option>
+                        <option value="สพข.3">สพข.3</option>
+                        <option value="สพข.4">สพข.4</option>
+                        <option value="สพข.5">สพข.5</option>
+                        <option value="สพข.6">สพข.6</option>
+                        <option value="สพข.7">สพข.7</option>
+                        <option value="สพข.8">สพข.8</option>
+                        <option value="สพข.9">สพข.9</option>
+                        <option value="สพข.11">สพข.11</option>
+                    </select>
+                </div>
+                <div class="relative" id="custom-select-wrapper-2">
+                    <label class="block text-sm kpi-label mb-1">สพด. ที่รับผิดชอบ</label>
+                    <button type="button" onclick="toggleDropdown(2)" id="dropdown-btn-2" class="w-full text-left text-sm border border-gray-300 rounded p-2 bg-gray-50 flex justify-between items-center focus:ring-2 focus:ring-green-600 outline-none">
+                        <span id="selected-text-2">-- ทุก สพด. --</span>
+                        <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    
+                    <div id="dropdown-menu-2" class="hidden absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-md shadow-xl z-50 p-2">
+                        <input type="text" id="search-prov-input-2" onkeyup="filterProvinceList(2)" placeholder="🔍 พิมพ์เพื่อค้นหาจังหวัด..." class="w-full text-sm border border-gray-300 rounded p-2 mb-2 focus:ring-green-600 focus:border-green-600 outline-none">
+                        <div id="prov-options-list-2" class="max-h-48 overflow-y-auto space-y-1"></div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-gray-200 space-y-2 mt-4">
+                    <button onclick="resetFilters(2)" class="w-full py-2.5 bg-[#795548] hover:bg-[#5d4037] text-white text-sm font-medium rounded-lg transition-transform hover:-translate-y-0.5 flex items-center justify-center gap-2 shadow-sm">
+                        <span>🔄 ล้างข้อมูลตัวกรอง</span>
+                    </button>
+                    <button onclick="exportToExcel()" class="w-full py-2.5 bg-[#2e7d32] hover:bg-[#1b5e20] text-white text-sm font-medium rounded-lg transition-transform hover:-translate-y-0.5 flex items-center justify-center gap-2 shadow-sm shadow-green-900/20">
+                        <span>📥 ดาวน์โหลด Excel (.xlsx)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 h-screen flex flex-col relative min-w-0 overflow-y-auto overflow-x-hidden">
+        <div class="flex-1 p-4 md:p-8 mt-2 flex flex-col min-h-0">
+            
+            <!-- 🌟 หน้าแรก (Welcome Screen) แบบเต็มจอ ไม่แบ่งซ้ายขวา พร้อมโลโก้ด้านข้างข้อความ -->
+            <div id="welcome-message" class="flex-1 flex flex-col items-center justify-center mt-6 md:mt-10 px-4">
+                <div class="flex items-center gap-5 mb-10 bg-white/80 backdrop-blur-sm px-8 py-5 rounded-3xl shadow-sm border border-gray-100">
+                    <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-md overflow-hidden border-2 border-green-600 flex-shrink-0 p-1">
+                        <img src="https://i.postimg.cc/J7cytCx5/pgs-removebg-preview.png" alt="โลโก้ PGS" class="w-full h-full object-contain">
+                    </div>
+                    <div class="text-left">
+                        <h2 class="text-2xl md:text-3xl font-bold text-[#2e7d32] leading-tight">ระบบฐานข้อมูลโครงการเกษตรอินทรีย์ PGS</h2>
+                        <p class="text-sm md:text-base text-[#4e342e] mt-1 font-light">กรมพัฒนาที่ดิน — Land Development Department</p>
+                    </div>
+                </div>
+
+                <div class="text-center mb-8">
+                    <p class="text-lg text-[#4e342e] font-medium">กรุณาคลิกเลือกชุดข้อมูลด้านล่างเพื่อเข้าสู่ระบบแสดงผล</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl mb-10">
+                    <!-- การ์ด 1: เกษตรอินทรีย์ขั้นที่ 1-3 -->
+                    <div onclick="loadData('เกษตรอินทรีย์ขั้นที่ 1-3 ')" class="group bg-white rounded-3xl p-8 shadow-md border border-gray-100 hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 cursor-pointer flex flex-col items-center text-center relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[#8bc34a] to-[#2e7d32]"></div>
+                        <div class="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center text-5xl mb-6 group-hover:scale-110 transition-transform duration-300">
+                            🌿
+                        </div>
+                        <h3 class="text-2xl font-bold text-[#2e7d32] mb-3">กลุ่มเกษตรอินทรีย์ขั้นที่ 1-3</h3>
+                        <p class="text-[#4e342e] text-sm leading-relaxed">ข้อมูลและสถิติของกลุ่มเกษตรกร<br>ที่อยู่ในระยะปรับเปลี่ยนเข้าสู่ระบบเกษตรอินทรีย์</p>
+                        <div class="mt-6 px-6 py-2 bg-green-50 text-[#2e7d32] rounded-full text-sm font-semibold group-hover:bg-[#2e7d32] group-hover:text-white transition-colors duration-300">
+                            คลิกเพื่อดูข้อมูล &rarr;
+                        </div>
+                    </div>
+
+                    <!-- การ์ด 2: เกษตรอินทรีย์ที่ได้ใบรับรอง -->
+                    <div onclick="loadData('เกษตรอินทรีย์ที่ได้ใบรับรอง')" class="group bg-white rounded-3xl p-8 shadow-md border border-gray-100 hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 cursor-pointer flex flex-col items-center text-center relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[#fbc02d] to-[#e65100]"></div>
+                        <div class="w-24 h-24 bg-orange-50 rounded-full flex items-center justify-center text-5xl mb-6 group-hover:scale-110 transition-transform duration-300">
+                            📜
+                        </div>
+                        <h3 class="text-2xl font-bold text-[#e65100] mb-3">กลุ่มเกษตรอินทรีย์ที่ได้ใบรับรอง</h3>
+                        <p class="text-[#4e342e] text-sm leading-relaxed">ข้อมูลและสถิติของกลุ่มเกษตรกร<br>ที่ผ่านการรับรองมาตรฐานเกษตรอินทรีย์ (PGS)</p>
+                        <div class="mt-6 px-6 py-2 bg-orange-50 text-[#e65100] rounded-full text-sm font-semibold group-hover:bg-[#e65100] group-hover:text-white transition-colors duration-300">
+                            คลิกเพื่อดูข้อมูล &rarr;
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loading" class="hidden flex-1 flex flex-col items-center justify-center mt-20">
+                <svg class="animate-spin h-12 w-12 text-[#2e7d32] mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="text-[#4e342e] font-medium animate-pulse text-lg">กำลังดึงข้อมูลจากระบบ...</p>
+            </div>
+
+            <div id="error-message" class="hidden bg-red-50 border-l-4 border-red-500 p-4 rounded-md shadow-sm mb-6 flex-shrink-0">
+                <p class="text-sm text-red-700" id="error-text"></p>
+            </div>
+
+            <!-- กล่องแสดง Dashboard กราฟและตาราง -->
+            <div id="dashboard-content" class="hidden flex-col w-full">
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="card-1 rounded-2xl p-6 flex items-center justify-between transition-transform hover:-translate-y-1 hover:shadow-lg duration-300">
+                        <div class="relative-z">
+                            <p class="text-sm kpi-label">จำนวนเกษตรกร</p>
+                            <h3 id="kpi-farmers" class="text-4xl font-bold kpi-text mt-1">0</h3>
+                            <p class="text-xs text-[#4e342e] mt-1 font-medium">ราย</p>
+                        </div>
+                        <div class="w-16 h-16 bg-white/40 rounded-full flex items-center justify-center text-[#1b5e20] relative-z backdrop-blur-sm">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        </div>
+                    </div>
+
+                    <div class="card-2 rounded-2xl p-6 flex items-center justify-between transition-transform hover:-translate-y-1 hover:shadow-lg duration-300">
+                        <div class="relative-z">
+                            <p class="text-sm kpi-label">จำนวนกลุ่มเกษตรกร</p>
+                            <h3 id="kpi-groups" class="text-4xl font-bold kpi-text mt-1">0</h3>
+                            <p class="text-xs text-[#4e342e] mt-1 font-medium">กลุ่ม</p>
+                        </div>
+                        <div class="w-16 h-16 bg-white/40 rounded-full flex items-center justify-center text-[#1b5e20] relative-z backdrop-blur-sm">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        </div>
+                    </div>
+
+                    <div class="card-3 rounded-2xl p-6 flex items-center justify-between transition-transform hover:-translate-y-1 hover:shadow-lg duration-300">
+                        <div class="relative-z">
+                            <p class="text-sm kpi-label">พื้นที่รวม</p>
+                            <h3 id="kpi-area" class="text-4xl font-bold kpi-text mt-1">0</h3>
+                            <p class="text-xs text-[#4e342e] mt-1 font-medium">ไร่</p>
+                        </div>
+                        <div class="w-16 h-16 bg-white/40 rounded-full flex items-center justify-center text-[#e65100] relative-z backdrop-blur-sm">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="w-full h-[400px] md:h-[450px] box-gradient rounded-2xl mb-6 flex flex-col p-5">
+                    <h3 class="text-lg font-bold chart-title relative-z">
+                        <span>🗺️ แผนที่ความหนาแน่นจำนวนเกษตรกร (กระจายตามจังหวัด)</span>
+                    </h3>
+                    <div id="map-container" class="flex-1 w-full h-full relative-z mt-2"></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6 w-full lg:h-[400px]">
+                    <div class="box-gradient rounded-2xl flex flex-col p-5 h-[350px] lg:h-full">
+                        <h3 id="chart1-title" class="text-lg font-bold chart-title relative-z text-center">📊 สัดส่วนข้อมูล</h3>
+                        <div id="chart1-container" class="flex-1 w-full h-full relative-z mt-2"></div>
+                    </div>
+                    
+                    <div class="box-gradient rounded-2xl flex flex-col p-5 h-[350px] lg:h-full">
+                        <h3 id="chart2-title" class="text-lg font-bold chart-title relative-z text-center">🏆 จำนวนเกษตรกรแยกตาม สพข.</h3>
+                        <div id="chart2-container" class="flex-1 w-full h-full relative-z mt-2"></div>
+                    </div>
+
+                    <div class="box-gradient rounded-2xl flex flex-col p-5 h-[350px] lg:h-full">
+                        <h3 id="chart3-title" class="text-lg font-bold chart-title relative-z text-center">🌱 5 อันดับ ชนิดพืชที่ปลูกมากที่สุด</h3>
+                        <div id="chart3-container" class="flex-1 w-full h-full relative-z mt-2"></div>
+                    </div>
+                </div>
+
+                <div class="box-gradient rounded-2xl overflow-hidden flex flex-col h-[500px] flex-shrink-0 mb-8 p-1">
+                    <div class="bg-white/80 backdrop-blur-sm px-6 py-4 border-b border-gray-200 flex justify-between items-center flex-shrink-0 relative-z rounded-t-xl">
+                        <h3 id="table-title" class="text-lg font-bold text-[#2e7d32]">📑 ผลลัพธ์ข้อมูลตาราง</h3>
+                        <span id="row-count" class="bg-[#e9edc9] text-[#4e342e] text-xs py-1 px-3 rounded-full font-bold shadow-sm">0 รายการ</span>
+                    </div>
+                    
+                    <div class="overflow-auto flex-1 w-full relative-z bg-white/60">
+                        <table class="w-full min-w-max divide-y divide-gray-200 border-collapse">
+                            <thead id="table-head"></thead>
+                            <tbody class="bg-transparent divide-y divide-gray-200 custom-tbody" id="table-body"></tbody>
+                        </table>
+                    </div>
+                    
+                    <div id="empty-message" class="hidden p-12 text-center text-[#795548] relative-z">
+                        <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <p class="text-lg font-medium">ไม่พบข้อมูลที่ตรงกับเงื่อนไขการค้นหา</p>
+                    </div>
+                </div>
+
+            </div> 
+
+        </div>
+    </main>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbw1cdk_ibAv2RWqVtKNPCvCdQr6ioaPl7-Tkn3OxOsi3NU1LDOZf0XeeON7Evc7uXmx/exec";
+        
+        const dataCache = {}; 
+        
+        let allCurrentData = []; 
+        let lastFilteredData = []; 
+        let currentSheetName = "";
+
+        let selectedProvinceSheet1 = "all";
+        let selectedProvinceSheet2 = "all";
+        let currentProvincesSheet1 = [];
+        let currentProvincesSheet2 = [];
+
+        let searchTimeout;
+
+        const earthyBarPalette = [
+            '#2e7d32', '#4caf50', '#8bc34a', '#cddc39', '#fbc02d', 
+            '#ffb300', '#fb8c00', '#f4511e', '#8d6e63', '#a1887f', 
+            '#81c784', '#689f38'
+        ];
+
+        let isChartsLoaded = false;
+        google.charts.load('current', { 'packages':['geochart', 'corechart'] });
+        google.charts.setOnLoadCallback(() => {
+            isChartsLoaded = true;
+            if (lastFilteredData.length > 0) drawAllDashboards(lastFilteredData);
+        });
+
+        function normalizeProvinceName(provStr) {
+            if (!provStr) return '';
+            let str = String(provStr).replace(/สพด\.?\s*|จังหวัด\s*/g, '').replace(/ฏ/g, 'ฎ').trim();
+            if (str.includes("สุราษ")) return "สุราษฎร์ธานี";
+            if (str.includes("อยุธยา")) return "พระนครศรีอยุธยา";
+            if (str.includes("กรุงเทพ")) return "กรุงเทพมหานคร";
+            if (str.includes("ประจวบ")) return "ประจวบคีรีขันธ์";
+            return str;
+        }
+
+        const provinceIsoMapping = {
+            "กรุงเทพมหานคร": "TH-10", "สมุทรปราการ": "TH-11", "นนทบุรี": "TH-12", "ปทุมธานี": "TH-13",
+            "พระนครศรีอยุธยา": "TH-14", "อยุธยา": "TH-14", "อ่างทอง": "TH-15", "ลพบุรี": "TH-16",
+            "สิงห์บุรี": "TH-17", "ชัยนาท": "TH-18", "สระบุรี": "TH-19", "ชลบุรี": "TH-20",
+            "ระยอง": "TH-21", "จันทบุรี": "TH-22", "ตราด": "TH-23", "ฉะเชิงเทรา": "TH-24",
+            "ปราจีนบุรี": "TH-25", "นครนายก": "TH-26", "สระแก้ว": "TH-27", "นครราชสีมา": "TH-30",
+            "บุรีรัมย์": "TH-31", "สุรินทร์": "TH-32", "ศรีสะเกษ": "TH-33", "อุบลราชธานี": "TH-34",
+            "ยโสธร": "TH-35", "ชัยภูมิ": "TH-36", "อำนาจเจริญ": "TH-37", "บึงกาฬ": "TH-38",
+            "หนองบัวลำภู": "TH-39", "ขอนแก่น": "TH-40", "อุดรธานี": "TH-41", "เลย": "TH-42",
+            "หนองคาย": "TH-43", "มหาสารคาม": "TH-44", "ร้อยเอ็ด": "TH-45", "กาฬสินธุ์": "TH-46",
+            "สกลนคร": "TH-47", "นครพนม": "TH-48", "มุกดาหาร": "TH-49", "เชียงใหม่": "TH-50",
+            "ลำพูน": "TH-51", "ลำปาง": "TH-52", "อุตรดิตถ์": "TH-53", "แพร่": "TH-54",
+            "น่าน": "TH-55", "พะเยา": "TH-56", "เชียงราย": "TH-57", "แม่ฮ่องสอน": "TH-58",
+            "นครสวรรค์": "TH-60", "อุทัยธานี": "TH-61", "กำแพงเพชร": "TH-62", "ตาก": "TH-63",
+            "สุโขทัย": "TH-64", "พิษณุโลก": "TH-65", "พิจิตร": "TH-66", "เพชรบูรณ์": "TH-67",
+            "ราชบุรี": "TH-70", "กาญจนบุรี": "TH-71", "เพชรบุรี": "TH-72", "สมุทรสาคร": "TH-74",
+            "สมุทรสงคราม": "TH-75", "ประจวบคีรีขันธ์": "TH-77", "นครศรีธรรมราช": "TH-80", "กระบี่": "TH-81",
+            "พังงา": "TH-82", "ภูเก็ต": "TH-83", "สุราษฎร์ธานี": "TH-84", "สุราษฎร์": "TH-84", "สุราษ": "TH-84", "สุราษฏร์ธานี": "TH-84", "ระนอง": "TH-85", "ชุมพร": "TH-86",
+            "สงขลา": "TH-90", "สตูล": "TH-91", "ตรัง": "TH-92", "พัทลุง": "TH-93", "ปัตตานี": "TH-94",
+            "ยะลา": "TH-95", "นราธิวาส": "TH-96"
+        };
+
+        const regionData = {
+            "สพข.1": ["ชัยนาท", "นครนายก", "นนทบุรี", "ปทุมธานี", "ลพบุรี", "สุพรรณบุรี", "พระนครศรีอยุธยา", "อ่างทอง", "สิงห์บุรี", "สระบุรี", "นครปฐม", "สมุทรปราการ", "กรุงเทพมหานคร"],
+            "สพข.2": ["จันทบุรี", "ฉะเชิงเทรา", "ชลบุรี", "ตราด", "ระยอง", "สระแก้ว", "ปราจีนบุรี"],
+            "สพข.3": ["ชัยภูมิ", "นครราชสีมา", "บุรีรัมย์", "สุรินทร์"],
+            "สพข.4": ["นครพนม", "อำนาจเจริญ", "อุบลราชธานี", "ร้อยเอ็ด", "ศรีสะเกษ", "มุกดาหาร", "ยโสธร"],
+            "สพข.5": ["ขอนแก่น", "อุดรธานี", "มหาสารคาม", "หนองคาย", "หนองบัวลำภู", "กาฬสินธุ์", "สกลนคร", "บึงกาฬ"],
+            "สพข.6": ["เชียงใหม่", "แม่ฮ่องสอน", "ลำพูน", "ลำปาง"],
+            "สพข.7": ["น่าน", "เชียงราย", "แพร่", "พะเยา"],
+            "สพข.8": ["พิษณุโลก", "อุตรดิตถ์", "เพชรบูรณ์", "เลย", "พิจิตร"],
+            "สพข.9": ["นครสวรรค์", "ตาก", "กำแพงเพชร", "อุทัยธานี", "สุโขทัย"],
+            "สพข.11": ["สุราษฎร์ธานี", "พังงา", "นครศรีธรรมราช", "ชุมพร", "กระบี่", "ภูเก็ต"],
+            "สพข.12": ["สงขลา", "สตูล", "ปัตตานี", "ยะลา", "พัทลุง", "นราธิวาส", "ตรัง"]
+        };
+        const allProvinces = Object.values(regionData).flat().sort();
+
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (lastFilteredData.length > 0) drawAllDashboards(lastFilteredData);
+            }, 300);
+        });
+
+        document.addEventListener('click', (e) => {
+            const wrap1 = document.getElementById('custom-select-wrapper-1');
+            const wrap2 = document.getElementById('custom-select-wrapper-2');
+            if (wrap1 && !wrap1.contains(e.target)) document.getElementById('dropdown-menu-1').classList.add('hidden');
+            if (wrap2 && !wrap2.contains(e.target)) document.getElementById('dropdown-menu-2').classList.add('hidden');
+        });
+
+        function debounceSearch(type) {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                if(type === 1) applyFiltersSheet1();
+                else applyFiltersSheet2();
+            }, 300); 
+        }
+
+        async function loadData(sheetName) {
+            currentSheetName = sheetName;
+            
+            const sidebar = document.getElementById('sidebar-container');
+            sidebar.classList.remove('hidden');
+            sidebar.classList.add('flex');
+
+            document.getElementById('welcome-message').classList.add('hidden');
+            document.getElementById('dashboard-content').classList.add('hidden');
+            document.getElementById('dashboard-content').classList.remove('flex'); 
+            document.getElementById('error-message').classList.add('hidden');
+            document.getElementById('empty-message').classList.add('hidden');
+            document.getElementById('filter-sheet1').classList.add('hidden');
+            document.getElementById('filter-sheet2').classList.add('hidden');
+            document.getElementById('loading').classList.remove('hidden');
+
+            document.getElementById('btn-sheet1').classList.replace('bg-green-100', 'bg-gray-50');
+            document.getElementById('btn-sheet2').classList.replace('bg-green-100', 'bg-gray-50');
+            if(sheetName.includes('ขั้นที่ 1-3')) {
+                document.getElementById('btn-sheet1').classList.replace('bg-gray-50', 'bg-green-100');
+            } else {
+                document.getElementById('btn-sheet2').classList.replace('bg-gray-50', 'bg-green-100');
+            }
+            
+            if (dataCache[sheetName]) {
+                allCurrentData = dataCache[sheetName];
+                setupAfterLoad(sheetName);
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}?sheetName=${encodeURIComponent(sheetName)}`);
+                const result = await response.json();
+
+                if (result.status === "error") {
+                    showError(result.message);
+                    return;
+                }
+
+                const normalizedData = (result.data || []).map(row => {
+                    let newRow = {...row};
+                    for (let key in newRow) {
+                        if (key.includes("สพด") || key.includes("จังหวัด")) {
+                            newRow[key] = normalizeProvinceName(newRow[key]);
+                        }
+                    }
+                    return newRow;
+                });
+
+                dataCache[sheetName] = normalizedData; 
+                allCurrentData = normalizedData;
+                
+                setupAfterLoad(sheetName);
+
+            } catch (error) {
+                document.getElementById('loading').classList.add('hidden');
+                showError("ไม่สามารถเชื่อมต่อฐานข้อมูลได้: " + error.message);
+            }
+        }
+
+        function setupAfterLoad(sheetName) {
+            document.getElementById('loading').classList.add('hidden');
+            lastFilteredData = allCurrentData;
+
+            if (!allCurrentData || allCurrentData.length === 0) {
+                document.getElementById('dashboard-content').classList.remove('hidden');
+                document.getElementById('dashboard-content').classList.add('flex');
+                document.getElementById('empty-message').classList.remove('hidden');
+                document.getElementById('table-head').innerHTML = '';
+                document.getElementById('table-body').innerHTML = '';
+                document.getElementById('row-count').textContent = "0 รายการ";
+                updateKPIs([]);
+                return;
+            }
+
+            if (sheetName.includes('ขั้นที่ 1-3')) {
+                document.getElementById('filter-sheet1').classList.remove('hidden');
+                document.getElementById('search-group-1').value = ''; 
+                document.getElementById('filter-status-1').value = 'all'; 
+                selectedProvinceSheet1 = 'all';
+                document.getElementById('selected-text-1').textContent = '-- ทุก สพด. --';
+                updateProvinceDropdownSheet1(); 
+            } else {
+                document.getElementById('filter-sheet2').classList.remove('hidden');
+                document.getElementById('search-group-2').value = '';
+                document.getElementById('filter-region-2').value = 'all';
+                selectedProvinceSheet2 = 'all';
+                document.getElementById('selected-text-2').textContent = '-- ทุก สพด. --';
+                handleRegionChangeSheet2(); 
+            }
+
+            document.getElementById('dashboard-content').classList.remove('hidden');
+            document.getElementById('dashboard-content').classList.add('flex');
+            
+            updateKPIs(allCurrentData);
+            drawAllDashboards(allCurrentData);
+            renderTable(allCurrentData);
+        }
+
+        function resetFilters(type) {
+            if (type === 1) {
+                document.getElementById('search-group-1').value = '';
+                document.getElementById('filter-status-1').value = 'all';
+                selectedProvinceSheet1 = 'all';
+                document.getElementById('selected-text-1').textContent = '-- ทุก สพด. --';
+                applyFiltersSheet1();
+            } else {
+                document.getElementById('search-group-2').value = '';
+                document.getElementById('filter-region-2').value = 'all';
+                selectedProvinceSheet2 = 'all';
+                document.getElementById('selected-text-2').textContent = '-- ทุก สพด. --';
+                handleRegionChangeSheet2();
+            }
+        }
+
+        function exportToExcel() {
+            if (!lastFilteredData || lastFilteredData.length === 0) {
+                alert("ไม่มีข้อมูลสำหรับดาวน์โหลด");
+                return;
+            }
+            const worksheet = XLSX.utils.json_to_sheet(lastFilteredData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Data_Export");
+            let fileName = currentSheetName.trim() + "_export.xlsx";
+            XLSX.writeFile(workbook, fileName);
+        }
+
+        function updateKPIs(data) {
+            let groupCol = Object.keys(data[0]).find(k => k.includes("ชื่อกลุ่ม"));
+            let farmerCol = Object.keys(data[0]).find(k => k.includes("รายชื่อสมาชิก")) || 
+                            Object.keys(data[0]).find(k => k.includes("ชื่อเกษตรกร") && !k.includes("กลุ่ม") && !k.includes("ลำดับ")) ||
+                            Object.keys(data[0]).find(k => k.includes("สมาชิก") && !k.includes("กลุ่ม") && !k.includes("ประเภท"));
+            let areaCol = Object.keys(data[0]).find(k => k.includes("พื้นที่") || k.includes("ไร่"));
+
+            let groupsSet = new Set();
+            let farmersSet = new Set();
+            let totalArea = 0;
+
+            data.forEach((row) => {
+                let group = groupCol ? String(row[groupCol] || '').trim() : '';
+                let farmer = farmerCol ? String(row[farmerCol] || '').trim() : '';
+                let uniqueFarmer = group + "_" + farmer;
+
+                if (group && group !== '-') groupsSet.add(group);
+                if (farmer && farmer !== '-') farmersSet.add(uniqueFarmer);
+
+                if (areaCol) {
+                    let val = parseFloat(String(row[areaCol]).replace(/,/g, '')) || 0;
+                    totalArea += val;
+                }
+            });
+
+            let farmerCount = farmersSet.size > 0 ? farmersSet.size : data.length;
+            let groupCount = groupsSet.size;
+
+            document.getElementById('kpi-farmers').textContent = farmerCount.toLocaleString();
+            document.getElementById('kpi-groups').textContent = groupCount.toLocaleString();
+            document.getElementById('kpi-area').textContent = totalArea.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2});
+        }
+
+        function toggleDropdown(num) {
+            const menu = document.getElementById(`dropdown-menu-${num}`);
+            menu.classList.toggle('hidden');
+            if (!menu.classList.contains('hidden')) {
+                const input = document.getElementById(`search-prov-input-${num}`);
+                input.value = '';
+                filterProvinceList(num);
+                input.focus();
+            }
+        }
+
+        function selectProvinceOption(num, val, labelText) {
+            if (num === 1) {
+                selectedProvinceSheet1 = val;
+                document.getElementById('selected-text-1').textContent = labelText;
+                document.getElementById('dropdown-menu-1').classList.add('hidden');
+                applyFiltersSheet1();
+            } else {
+                selectedProvinceSheet2 = val;
+                document.getElementById('selected-text-2').textContent = labelText;
+                document.getElementById('dropdown-menu-2').classList.add('hidden');
+                applyFiltersSheet2();
+            }
+        }
+
+        function filterProvinceList(num) {
+            const searchTxt = document.getElementById(`search-prov-input-${num}`).value.trim().toLowerCase();
+            const optionsContainer = document.getElementById(`prov-options-list-${num}`);
+            const provList = num === 1 ? currentProvincesSheet1 : currentProvincesSheet2;
+
+            let html = '';
+            const defaultLabel = '-- ทุก สพด. --';
+            
+            if ('-- ทุก สพด. --'.includes(searchTxt) || searchTxt === '') {
+                html += `<div onclick="selectProvinceOption(${num}, 'all', '${defaultLabel}')" class="px-3 py-2 text-sm hover:bg-green-50 rounded cursor-pointer font-medium text-green-700">${defaultLabel}</div>`;
+            }
+
+            provList.forEach(prov => {
+                if (prov.toLowerCase().includes(searchTxt)) {
+                    html += `<div onclick="selectProvinceOption(${num}, '${prov}', '${prov}')" class="px-3 py-1.5 text-sm hover:bg-gray-100 rounded cursor-pointer text-gray-700">${prov}</div>`;
+                }
+            });
+
+            if (html === '') {
+                html = `<div class="px-3 py-2 text-sm text-gray-400 text-center">ไม่พบจังหวัดที่ค้นหา</div>`;
+            }
+
+            optionsContainer.innerHTML = html;
+        }
+
+        function attemptDrawDashboards(data) {
+            if (isChartsLoaded) {
+                drawAllDashboards(data);
+            } else {
+                setTimeout(() => attemptDrawDashboards(data), 500); 
+            }
+        }
+
+        function drawAllDashboards(data) {
+            if (!isChartsLoaded) {
+                attemptDrawDashboards(data);
+                return;
+            }
+            if (!data || data.length === 0) return;
+
+            let actualProvCol = Object.keys(data[0]).find(k => k.includes("สพด") || k.includes("จังหวัด"));
+            let actualGroupCol = Object.keys(data[0]).find(k => k.includes("ชื่อกลุ่ม"));
+            let actualFarmerCol = Object.keys(data[0]).find(k => k.includes("รายชื่อสมาชิก")) || 
+                                  Object.keys(data[0]).find(k => k.includes("ชื่อเกษตรกร") && !k.includes("กลุ่ม") && !k.includes("ลำดับ")) ||
+                                  Object.keys(data[0]).find(k => k.includes("สมาชิก") && !k.includes("กลุ่ม") && !k.includes("ประเภท"));
+            let actualCropCol = Object.keys(data[0]).find(k => k.includes("พืช"));
+            
+            updateKPIs(data);
+            drawMap(data, actualProvCol, actualGroupCol, actualFarmerCol);
+            drawChart1(data, actualGroupCol, actualFarmerCol); 
+            drawChart2(data, actualProvCol, actualGroupCol, actualFarmerCol); 
+            drawChart3(data, actualCropCol);
+        }
+
+        function drawMap(data, provCol, groupCol, farmerCol) {
+            let actualProvKey = provCol || Object.keys(data[0]).find(k => k.includes("สพด") || k.includes("จังหวัด"));
+            if (!actualProvKey) return;
+
+            let provData = {};
+            data.forEach(row => {
+                let prov = normalizeProvinceName(row[actualProvKey]);
+                let group = groupCol ? String(row[groupCol] || '').trim() : '';
+                let farmer = farmerCol ? String(row[farmerCol] || '').trim() : "Unknown";
+                let uniqueFarmer = group + "_" + farmer;
+                
+                if (prov && prov !== '-') {
+                    if (!provData[prov]) provData[prov] = { groups: new Set(), farmers: new Set(), rows: 0 };
+                    provData[prov].rows++;
+                    
+                    if (group) provData[prov].groups.add(group);
+                    if (farmer && farmer !== '-') provData[prov].farmers.add(uniqueFarmer);
+                }
+            });
+
+            var mapData = new google.visualization.DataTable();
+            mapData.addColumn('string', 'ProvinceISO');
+            mapData.addColumn('number', 'Density'); 
+            mapData.addColumn({type: 'string', role: 'tooltip', p: {html: true}}); 
+
+            for (let prov in provData) {
+                let isoCode = provinceIsoMapping[prov];
+                if (isoCode) {
+                    let pData = provData[prov];
+                    let groupCount = pData.groups.size;
+                    let farmerCount = pData.farmers.size > 0 ? pData.farmers.size : pData.rows;
+                    
+                    let tooltipHtml = `
+                        <div style="padding:12px; font-family:'Kanit', sans-serif; min-width:180px; background-color: rgba(255,255,255,0.98); border-radius: 8px;">
+                            <strong style="font-size:16px; color:#1b5e20; border-bottom: 2px solid #a5d6a7; display: block; margin-bottom: 8px; padding-bottom: 4px;">
+                                📍 จังหวัด${prov}
+                            </strong>
+                            <span style="font-size:14px; color:#4e342e; margin-bottom: 4px; display: block;">จำนวน <b style="color:#2e7d32; font-size:15px;">${groupCount.toLocaleString()}</b> กลุ่ม</span>
+                            <span style="font-size:14px; color:#4e342e; display: block;">เกษตรกร <b style="color:#2e7d32; font-size:15px;">${farmerCount.toLocaleString()}</b> ราย</span>
+                        </div>
+                    `;
+                    mapData.addRow([isoCode, farmerCount, tooltipHtml]);
+                }
+            }
+
+            var options = {
+                region: 'TH', resolution: 'provinces',  
+                colorAxis: {colors: ['#e8f5e9', '#81c784', '#388e3c', '#1b5e20']}, 
+                backgroundColor: 'transparent', 
+                datalessRegionColor: 'rgba(240, 240, 240, 0.5)', 
+                defaultColor: '#f5f5f5',
+                tooltip: { isHtml: true }, keepAspectRatio: true
+            };
+
+            var chart = new google.visualization.GeoChart(document.getElementById('map-container'));
+            chart.draw(mapData, options);
+        }
+
+        // 🎯 ตั้งค่า Tooltip ของกราฟวงกลมให้แสดง สพข. / คิดเป็นกี่% / จำนวนกี่ราย ตามที่คุณต้องการ
+        function drawChart1(data, groupCol, farmerคำนวน) {
+            let chartData = new google.visualization.DataTable();
+            chartData.addColumn('string', 'หมวดหมู่');
+            chartData.addColumn('number', 'จำนวนเกษตรกร');
+            chartData.addColumn({type: 'string', role: 'tooltip', p: {html: true}}); // 👈 เพิ่มคอลัมน์ Tooltip แบบ HTML แต่งเองได้
+
+            let categoryCount = {};
+            let isSheet1 = currentSheetName.includes('ขั้นที่ 1-3');
+            
+            let targetCatCol = null;
+            if (isSheet1) {
+                targetCatCol = Object.keys(data[0]).find(k => k.includes("สถานะ"));
+                document.getElementById('chart1-title').innerText = "📊 สัดส่วนเกษตรกรแยกตาม สถานะ (ขั้น 1-3)";
+            } else {
+                targetCatCol = Object.keys(data[0]).find(k => k.includes("สพข")) || Object.keys(data[0])[0];
+                document.getElementById('chart1-title').innerText = "📊 สัดส่วนเกษตรกรแยกตาม สพข. (1-12)";
+            }
+
+            if (!targetCatCol) return;
+
+            data.forEach(row => {
+                let cat = String(row[targetCatCol] || '').trim();
+                let group = groupCol ? String(row[groupCol] || '').trim() : '';
+                let farmer = farmerคำนวน ? String(row[farmerคำนวน] || '').trim() : "Unknown";
+                let uniqueFarmer = group + "_" + farmer;
+                
+                if (cat && cat !== '-') {
+                    if (!categoryCount[cat]) categoryCount[cat] = new Set();
+                    if (farmer && farmer !== '-') categoryCount[cat].add(uniqueFarmer);
+                }
+            });
+
+            let sortedCats = Object.keys(categoryCount).sort();
+
+            // คำนวณหายอดรวมทั้งหมดเพื่อเอามาทำ %
+            let grandTotal = 0;
+            sortedCats.forEach(cat => {
+                grandTotal += categoryCount[cat].size;
+            });
+
+            for (let cat of sortedCats) {
+                let count = categoryCount[cat].size;
+                let percent = grandTotal > 0 ? ((count / grandTotal) * 100).toFixed(1) : 0; // คำนวณเปอร์เซ็นต์
+
+                // สร้างหน้าตา Tooltip ตามรูปแบบที่คุณต้องการ
+                let customTooltip = `
+                    <div style="padding: 12px; font-family: 'Kanit', sans-serif; min-width: 150px; background-color: #ffffff; border-radius: 8px;">
+                        <b style="color: #2e7d32; font-size: 15px; display: block; margin-bottom: 4px;">📍 ${cat}</b>
+                        <span style="color: #4e342e; font-size: 13px; display: block;">คิดเป็น: <b style="color: #e65100;">${percent}%</b></span>
+                        <span style="color: #4e342e; font-size: 13px; display: block;">จำนวน: <b style="color: #2e7d32;">${count.toLocaleString()}</b> ราย</span>
+                    </div>
+                `;
+
+                chartData.addRow([cat, count, customTooltip]);
+            }
+
+            let pieColors = isSheet1 ? ['#f57c00', '#fbc02d', '#2e7d32'] : earthyBarPalette;
+
+            var options = {
+                pieHole: 0.4, 
+                fontName: 'Kanit',
+                chartArea: {width: '85%', height: '75%'},
+                legend: {position: 'right', textStyle: {fontSize: 12, color: '#4e342e'}},
+                colors: pieColors, 
+                pieSliceText: 'none', // 👈 เอาตัวเลขเปอร์เซ็นต์ออกจากบนวงกลม (ไม่ให้รก)
+                tooltip: { isHtml: true }, // 👈 เปิดใช้งาน Tooltip แบบ HTML ที่เราปรับแต่งเอง
+                backgroundColor: 'transparent'
+            };
+
+            var chart = new google.visualization.PieChart(document.getElementById('chart1-container'));
+            chart.draw(chartData, options);
+        }
+
+        function drawChart2(data, provCol, groupCol, farmerCol) {
+            let actualProvKey = provCol || Object.keys(data[0]).find(k => k.includes("สพด") || k.includes("จังหวัด"));
+            if (!actualProvKey) return;
+
+            let regionCount = {};
+            let provToRegion = {};
+            for (let r in regionData) {
+                regionData[r].forEach(p => provToRegion[p] = r);
+            }
+            
+            data.forEach(row => {
+                let prov = normalizeProvinceName(row[actualProvKey]);
+                let rawFirstCol = String(row[Object.keys(data[0])[0]] || '').trim();
+                
+                let region = provToRegion[prov] || (rawFirstCol.includes("สพข") ? rawFirstCol : null) || 'ไม่ระบุ สพข.';
+                let group = groupCol ? String(row[groupCol] || '').trim() : '';
+                let farmer = farmerCol ? String(row[farmerCol] || '').trim() : "Unknown";
+                let uniqueFarmer = group + "_" + farmer;
+                
+                if (prov && prov !== '-') {
+                    if (!regionCount[region]) regionCount[region] = new Set();
+                    if (farmer && farmer !== '-') regionCount[region].add(uniqueFarmer);
+                }
+            });
+
+            let sortableArray = [];
+            for (let region in regionCount) {
+                sortableArray.push([region, regionCount[region].size]);
+            }
+
+            sortableArray.sort((a, b) => {
+                let numA = parseInt(a[0].replace(/[^0-9]/g, '')) || 999; 
+                let numB = parseInt(b[0].replace(/[^0-9]/g, '')) || 999;
+                return numA - numB;
+            });
+
+            var chartData = new google.visualization.DataTable();
+            chartData.addColumn('string', 'สพข.');
+            chartData.addColumn('number', 'จำนวนเกษตรกร');
+            chartData.addColumn({type: 'string', role: 'style'}); 
+
+            sortableArray.forEach((item, index) => {
+                let color = earthyBarPalette[index % earthyBarPalette.length];
+                chartData.addRow([item[0], {v: item[1], f: item[1].toLocaleString() + ' ราย'}, color]);
+            });
+
+            var options = {
+                fontName: 'Kanit',
+                chartArea: {width: '80%', height: '65%'}, 
+                legend: { position: 'none' },
+                backgroundColor: 'transparent',
+                vAxis: { 
+                    title: 'จำนวนเกษตรกร (ราย)', 
+                    titleTextStyle: {italic: false, bold: true, fontSize: 13, color: '#2e7d32'},
+                    textStyle: {fontSize: 11, color: '#4e342e'},
+                    minValue: 0,
+                    gridlines: { color: '#e0e0e0' }
+                },
+                hAxis: { 
+                    title: 'หน่วยงาน (สพข.)', 
+                    titleTextStyle: {italic: false, bold: true, fontSize: 13, color: '#2e7d32'},
+                    textStyle: {fontSize: 11, color: '#4e342e'}, 
+                    slantedText: true, 
+                    slantedTextAngle: 45 
+                },
+                animation: { startup: true, duration: 1000, easing: 'out' }
+            };
+
+            var chart = new google.visualization.ColumnChart(document.getElementById('chart2-container'));
+            chart.draw(chartData, options);
+        }
+
+        function drawChart3(data, cropCol) {
+            if (!cropCol) return;
+
+            let cropCount = {};
+            
+            data.forEach(row => {
+                let cropsStr = String(row[cropCol] || '').trim();
+                if (cropsStr && cropsStr !== '-') {
+                    let crops = cropsStr.split(',').map(c => c.trim()).filter(c => c);
+                    crops.forEach(c => {
+                        cropCount[c] = (cropCount[c] || 0) + 1;
+                    });
+                }
+            });
+
+            let sortableArray = [];
+            for (let c in cropCount) {
+                sortableArray.push([c, cropCount[c]]);
+            }
+
+            sortableArray.sort((a, b) => b[1] - a[1]);
+            let topCrops = sortableArray.slice(0, 5);
+            
+            topCrops.reverse();
+
+            var chartData = new google.visualization.DataTable();
+            chartData.addColumn('string', 'ชนิดพืช');
+            chartData.addColumn('number', 'จำนวน (รายการ)');
+            chartData.addColumn({type: 'string', role: 'style'}); 
+
+            const hBarColors = ['#f4511e', '#ff9800', '#cddc39', '#8bc34a', '#2e7d32'];
+
+            topCrops.forEach((item, index) => {
+                let color = hBarColors[index % hBarColors.length];
+                chartData.addRow([item[0], {v: item[1], f: item[1].toLocaleString() + ' รายการ'}, color]);
+            });
+
+            var options = {
+                fontName: 'Kanit',
+                chartArea: {width: '55%', height: '70%'}, 
+                legend: { position: 'none' },
+                backgroundColor: 'transparent',
+                hAxis: { 
+                    title: 'จำนวน (รายการ)', 
+                    titleTextStyle: {italic: false, bold: true, fontSize: 13, color: '#2e7d32'},
+                    textStyle: {fontSize: 11, color: '#4e342e'},
+                    minValue: 0,
+                    gridlines: { color: '#e0e0e0' }
+                },
+                vAxis: { 
+                    title: 'ชนิดพืช',
+                    titleTextStyle: {italic: false, bold: true, fontSize: 13, color: '#2e7d32'},
+                    textStyle: {fontSize: 12, color: '#4e342e', bold: true} 
+                },
+                animation: { startup: true, duration: 1000, easing: 'out' }
+            };
+
+            var chart = new google.visualization.BarChart(document.getElementById('chart3-container'));
+            chart.draw(chartData, options);
+        }
+
+        function handleStatusChangeSheet1() { updateProvinceDropdownSheet1(); applyFiltersSheet1(); }
+        
+        function updateProvinceDropdownSheet1() {
+            const statusVal = document.getElementById('filter-status-1').value;
+            
+            let actualProvCol = Object.keys(allCurrentData[0]).find(k => k.includes("สพด") || k.includes("จังหวัด"));
+            let actualStatusCol = Object.keys(allCurrentData[0]).find(k => k.includes("สถานะ"));
+            
+            let filteredByStatus = allCurrentData;
+            if (statusVal !== 'all' && actualStatusCol) filteredByStatus = allCurrentData.filter(row => String(row[actualStatusCol]) === statusVal);
+            
+            if (actualProvCol) {
+                currentProvincesSheet1 = [...new Set(filteredByStatus.map(item => normalizeProvinceName(item[actualProvCol])))].filter(prov => prov).sort();
+            } else {
+                currentProvincesSheet1 = [];
+            }
+
+            if (selectedProvinceSheet1 !== 'all' && !currentProvincesSheet1.includes(selectedProvinceSheet1)) {
+                selectedProvinceSheet1 = 'all';
+                document.getElementById('selected-text-1').textContent = '-- ทุก สพด. --';
+            }
+            
+            filterProvinceList(1);
+        }
+
+        function applyFiltersSheet1() {
+            const searchTxt = document.getElementById('search-group-1').value.trim().toLowerCase(); 
+            const statusVal = document.getElementById('filter-status-1').value;
+            const provinceVal = selectedProvinceSheet1;
+            
+            let filteredData = allCurrentData;
+            let actualGroupCol = Object.keys(allCurrentData[0]).find(k => k.includes("ชื่อกลุ่ม"));
+            let actualStatusCol = Object.keys(allCurrentData[0]).find(k => k.includes("สถานะ"));
+            let actualProvCol = Object.keys(allCurrentData[0]).find(k => k.includes("สพด") || k.includes("จังหวัด"));
+
+            if (searchTxt !== '' && actualGroupCol) filteredData = filteredData.filter(row => String(row[actualGroupCol] || '').toLowerCase().includes(searchTxt));
+            if (statusVal !== 'all' && actualStatusCol) filteredData = filteredData.filter(row => String(row[actualStatusCol]) === statusVal);
+            if (provinceVal !== 'all' && actualProvCol) filteredData = filteredData.filter(row => normalizeProvinceName(row[actualProvCol]) === provinceVal);
+
+            lastFilteredData = filteredData;
+            updateKPIs(filteredData);
+            drawAllDashboards(filteredData);
+            renderTable(filteredData);
+        }
+
+        function handleRegionChangeSheet2() {
+            const regionVal = document.getElementById('filter-region-2').value;
+            const actualProvCol = Object.keys(allCurrentData[0]).find(k => k.includes("สพด") || k.includes("จังหวัด"));
+            
+            let targetData = allCurrentData;
+            if (regionVal !== 'all') {
+                let allowedProvinces = regionData[regionVal] || [];
+                let regionNum = regionVal.replace('สพข.', '').trim();
+                let firstColKey = Object.keys(allCurrentData[0])[0];
+
+                targetData = allCurrentData.filter(row => {
+                    let provStr = normalizeProvinceName(row[actualProvCol]);
+                    let firstColVal = String(row[firstColKey] || '').trim();
+                    let matchProv = allowedProvinces.some(p => provStr.includes(p));
+                    let matchRegionCol = firstColVal === regionVal || firstColVal === regionNum || firstColVal.includes(regionVal) || firstColVal === "สพข." + regionNum;
+                    return matchProv || matchRegionCol;
+                });
+            }
+
+            if (actualProvCol) {
+                currentProvincesSheet2 = [...new Set(targetData.map(item => normalizeProvinceName(item[actualProvCol])))].filter(p => p && p !== '-').sort();
+            } else {
+                currentProvincesSheet2 = [];
+            }
+
+            selectedProvinceSheet2 = 'all';
+            document.getElementById('selected-text-2').textContent = '-- ทุก สพด. --';
+            
+            filterProvinceList(2);
+            applyFiltersSheet2();
+        }
+
+        function applyFiltersSheet2() {
+            const searchTxt = document.getElementById('search-group-2').value.trim().toLowerCase();
+            const regionVal = document.getElementById('filter-region-2').value;
+            const provinceVal = selectedProvinceSheet2;
+            
+            let filteredData = allCurrentData;
+            let actualGroupCol = Object.keys(allCurrentData[0]).find(k => k.includes("ชื่อกลุ่ม") || k.includes("เกษตรกร"));
+            let actualProvCol = Object.keys(allCurrentData[0]).find(k => k.includes("สพด") || k.includes("จังหวัด"));
+            let firstColKey = Object.keys(allCurrentData[0])[0];
+
+            if (searchTxt !== '' && actualGroupCol) {
+                filteredData = filteredData.filter(row => String(row[actualGroupCol] || '').toLowerCase().includes(searchTxt));
+            }
+            
+            if (regionVal !== 'all') {
+                let allowedProvinces = regionData[regionVal] || [];
+                let regionNum = regionVal.replace('สพข.', '').trim();
+
+                filteredData = filteredData.filter(row => {
+                    let provStr = normalizeProvinceName(row[actualProvCol]);
+                    let firstColVal = String(row[firstColKey] || '').trim();
+                    
+                    let matchProv = allowedProvinces.some(p => provStr.includes(p));
+                    let matchRegionCol = firstColVal === regionVal || 
+                                         firstColVal === regionNum || 
+                                         firstColVal.includes(regionVal) || 
+                                         firstColVal === "สพข." + regionNum;
+                    
+                    return matchProv || matchRegionCol;
+                });
+            }
+
+            if (provinceVal !== 'all' && actualProvCol) {
+                filteredData = filteredData.filter(row => normalizeProvinceName(row[actualProvCol]) === provinceVal);
+            }
+
+            lastFilteredData = filteredData;
+            updateKPIs(filteredData);
+            drawAllDashboards(filteredData);
+            renderTable(filteredData);
+        }
+
+        function renderTable(dataToRender) {
+            const theadEl = document.getElementById('table-head');
+            const tbodyEl = document.getElementById('table-body');
+            const emptyEl = document.getElementById('empty-message');
+            const rowCountEl = document.getElementById('row-count');
+
+            theadEl.innerHTML = '';
+            tbodyEl.innerHTML = '';
+
+            if (!dataToRender || dataToRender.length === 0) {
+                emptyEl.classList.remove('hidden');
+                rowCountEl.textContent = "0 รายการ";
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            const MAX_ROWS = 200;
+            const limitedData = dataToRender.slice(0, MAX_ROWS);
+            rowCountEl.textContent = dataToRender.length > MAX_ROWS ? `แสดง ${MAX_ROWS} จาก ${dataToRender.length.toLocaleString()} รายการ` : `${dataToRender.length.toLocaleString()} รายการ`;
+
+            const headers = Object.keys(allCurrentData[0]); 
+            let headHTML = '<tr>';
+            headers.forEach((header) => {
+                headHTML += `<th scope="col" class="sticky top-0 z-20 custom-th px-5 py-3 text-left text-sm font-bold uppercase tracking-wider whitespace-nowrap">${header}</th>`;
+            });
+            headHTML += '</tr>';
+            theadEl.innerHTML = headHTML;
+
+            let bodyHTML = '';
+            limitedData.forEach((row, rowIndex) => {
+                const bgClass = rowIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+                bodyHTML += `<tr class="${bgClass} hover:bg-emerald-100 transition-colors duration-150">`;
+                headers.forEach((header) => {
+                    let cellValue = row[header];
+                    if (cellValue === undefined || cellValue === null || cellValue === '') cellValue = '-';
+                    bodyHTML += `<td class="px-5 py-3 whitespace-nowrap text-sm text-[#4e342e] border-b border-gray-200">${cellValue}</td>`;
+                });
+                bodyHTML += '</tr>';
+            });
+            tbodyEl.innerHTML = bodyHTML;
+        }
+
+        function showError(message) {
+            document.getElementById('error-text').textContent = message;
+            document.getElementById('error-message').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
