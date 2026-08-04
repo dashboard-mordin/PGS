@@ -151,6 +151,7 @@
                 <div>
                     <label class="block text-sm kpi-label mb-1">หน่วยงาน (สพข.)</label>
                     <select id="filter-region-2" onchange="handleRegionChangeSheet2()" class="w-full text-sm border border-gray-300 rounded p-2 focus:ring-green-600 focus:border-green-600 bg-gray-50 outline-none">
+                        <!-- 🎯 เติม สพข.10 และ สพข.12 กลับเข้ามาแล้วครับ -->
                         <option value="all">-- ทุก สพข. --</option>
                         <option value="สพข.1">สพข.1</option>
                         <option value="สพข.2">สพข.2</option>
@@ -161,7 +162,9 @@
                         <option value="สพข.7">สพข.7</option>
                         <option value="สพข.8">สพข.8</option>
                         <option value="สพข.9">สพข.9</option>
+                        <option value="สพข.10">สพข.10</option>
                         <option value="สพข.11">สพข.11</option>
+                        <option value="สพข.12">สพข.12</option>
                     </select>
                 </div>
                 <div class="relative" id="custom-select-wrapper-2">
@@ -192,7 +195,6 @@
     <main class="flex-1 h-screen flex flex-col relative min-w-0 overflow-y-auto overflow-x-hidden">
         <div class="flex-1 p-4 md:p-8 mt-2 flex flex-col min-h-0">
             
-            <!-- 🌟 หน้าแรก (Welcome Screen) แบบเต็มจอ ไม่แบ่งซ้ายขวา พร้อมโลโก้ด้านข้างข้อความ -->
             <div id="welcome-message" class="flex-1 flex flex-col items-center justify-center mt-6 md:mt-10 px-4">
                 <div class="flex items-center gap-5 mb-10 bg-white/80 backdrop-blur-sm px-8 py-5 rounded-3xl shadow-sm border border-gray-100">
                     <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-md overflow-hidden border-2 border-green-600 flex-shrink-0 p-1">
@@ -209,7 +211,6 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl mb-10">
-                    <!-- การ์ด 1: เกษตรอินทรีย์ขั้นที่ 1-3 -->
                     <div onclick="loadData('เกษตรอินทรีย์ขั้นที่ 1-3 ')" class="group bg-white rounded-3xl p-8 shadow-md border border-gray-100 hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 cursor-pointer flex flex-col items-center text-center relative overflow-hidden">
                         <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[#8bc34a] to-[#2e7d32]"></div>
                         <div class="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center text-5xl mb-6 group-hover:scale-110 transition-transform duration-300">
@@ -222,7 +223,6 @@
                         </div>
                     </div>
 
-                    <!-- การ์ด 2: เกษตรอินทรีย์ที่ได้ใบรับรอง -->
                     <div onclick="loadData('เกษตรอินทรีย์ที่ได้ใบรับรอง')" class="group bg-white rounded-3xl p-8 shadow-md border border-gray-100 hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 cursor-pointer flex flex-col items-center text-center relative overflow-hidden">
                         <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[#fbc02d] to-[#e65100]"></div>
                         <div class="w-24 h-24 bg-orange-50 rounded-full flex items-center justify-center text-5xl mb-6 group-hover:scale-110 transition-transform duration-300">
@@ -364,13 +364,15 @@
             if (lastFilteredData.length > 0) drawAllDashboards(lastFilteredData);
         });
 
+        // 🎯 ฟังก์ชันช่วยตัดคำ สพด. จังหวัด ฯลฯ
         function normalizeProvinceName(provStr) {
             if (!provStr) return '';
-            let str = String(provStr).replace(/สพด\.?\s*|จังหวัด\s*/g, '').replace(/ฏ/g, 'ฎ').trim();
+            let str = String(provStr).replace(/สพด\.?\s*|จังหวัด\s*|จ\.\s*/g, '').replace(/ฏ/g, 'ฎ').trim();
             if (str.includes("สุราษ")) return "สุราษฎร์ธานี";
             if (str.includes("อยุธยา")) return "พระนครศรีอยุธยา";
             if (str.includes("กรุงเทพ")) return "กรุงเทพมหานคร";
             if (str.includes("ประจวบ")) return "ประจวบคีรีขันธ์";
+            if (str.includes("โคราช")) return "นครราชสีมา";
             return str;
         }
 
@@ -396,6 +398,7 @@
             "ยะลา": "TH-95", "นราธิวาส": "TH-96"
         };
 
+        // 🎯 แก้ไขข้อมูล สพข.10 ให้กลับมาครบถ้วน 77 จังหวัด เพื่อกันบัค "ไม่ระบุ สพข."
         const regionData = {
             "สพข.1": ["ชัยนาท", "นครนายก", "นนทบุรี", "ปทุมธานี", "ลพบุรี", "สุพรรณบุรี", "พระนครศรีอยุธยา", "อ่างทอง", "สิงห์บุรี", "สระบุรี", "นครปฐม", "สมุทรปราการ", "กรุงเทพมหานคร"],
             "สพข.2": ["จันทบุรี", "ฉะเชิงเทรา", "ชลบุรี", "ตราด", "ระยอง", "สระแก้ว", "ปราจีนบุรี"],
@@ -406,7 +409,8 @@
             "สพข.7": ["น่าน", "เชียงราย", "แพร่", "พะเยา"],
             "สพข.8": ["พิษณุโลก", "อุตรดิตถ์", "เพชรบูรณ์", "เลย", "พิจิตร"],
             "สพข.9": ["นครสวรรค์", "ตาก", "กำแพงเพชร", "อุทัยธานี", "สุโขทัย"],
-            "สพข.11": ["สุราษฎร์ธานี", "พังงา", "นครศรีธรรมราช", "ชุมพร", "กระบี่", "ภูเก็ต"],
+            "สพข.10": ["ราชบุรี", "กาญจนบุรี", "เพชรบุรี", "สมุทรสาคร", "สมุทรสงคราม", "ประจวบคีรีขันธ์"],
+            "สพข.11": ["สุราษฎร์ธานี", "ระนอง", "พังงา", "นครศรีธรรมราช", "ชุมพร", "กระบี่", "ภูเก็ต"],
             "สพข.12": ["สงขลา", "สตูล", "ปัตตานี", "ยะลา", "พัทลุง", "นราธิวาส", "ตรัง"]
         };
         const allProvinces = Object.values(regionData).flat().sort();
@@ -731,12 +735,12 @@
             chart.draw(mapData, options);
         }
 
-        // 🎯 ตั้งค่า Tooltip ของกราฟวงกลมให้แสดง สพข. / คิดเป็นกี่% / จำนวนกี่ราย ตามที่คุณต้องการ
-        function drawChart1(data, groupCol, farmerคำนวน) {
+        // 🎯 ตั้งค่ากราฟวงกลม: ไม่แสดงตัวเลข % บนชิ้นส่วนวงกลม แต่ให้ไปแสดงใน Tooltip แทน
+        function drawChart1(data, groupCol, farmerCol) {
             let chartData = new google.visualization.DataTable();
             chartData.addColumn('string', 'หมวดหมู่');
             chartData.addColumn('number', 'จำนวนเกษตรกร');
-            chartData.addColumn({type: 'string', role: 'tooltip', p: {html: true}}); // 👈 เพิ่มคอลัมน์ Tooltip แบบ HTML แต่งเองได้
+            chartData.addColumn({type: 'string', role: 'tooltip', p: {html: true}}); 
 
             let categoryCount = {};
             let isSheet1 = currentSheetName.includes('ขั้นที่ 1-3');
@@ -755,7 +759,7 @@
             data.forEach(row => {
                 let cat = String(row[targetCatCol] || '').trim();
                 let group = groupCol ? String(row[groupCol] || '').trim() : '';
-                let farmer = farmerคำนวน ? String(row[farmerคำนวน] || '').trim() : "Unknown";
+                let farmer = farmerCol ? String(row[farmerCol] || '').trim() : "Unknown";
                 let uniqueFarmer = group + "_" + farmer;
                 
                 if (cat && cat !== '-') {
@@ -766,7 +770,6 @@
 
             let sortedCats = Object.keys(categoryCount).sort();
 
-            // คำนวณหายอดรวมทั้งหมดเพื่อเอามาทำ %
             let grandTotal = 0;
             sortedCats.forEach(cat => {
                 grandTotal += categoryCount[cat].size;
@@ -774,13 +777,13 @@
 
             for (let cat of sortedCats) {
                 let count = categoryCount[cat].size;
-                let percent = grandTotal > 0 ? ((count / grandTotal) * 100).toFixed(1) : 0; // คำนวณเปอร์เซ็นต์
+                let percent = grandTotal > 0 ? ((count / grandTotal) * 100).toFixed(1) : 0; 
 
-                // สร้างหน้าตา Tooltip ตามรูปแบบที่คุณต้องการ
+                // 🎯 Tooltip กำหนดเอง: แสดงชื่อ สพข., คิดเป็น % และจำนวนราย
                 let customTooltip = `
-                    <div style="padding: 12px; font-family: 'Kanit', sans-serif; min-width: 150px; background-color: #ffffff; border-radius: 8px;">
+                    <div style="padding: 12px; font-family: 'Kanit', sans-serif; min-width: 150px; background-color: #ffffff; border-radius: 8px; border: 1px solid #eee;">
                         <b style="color: #2e7d32; font-size: 15px; display: block; margin-bottom: 4px;">📍 ${cat}</b>
-                        <span style="color: #4e342e; font-size: 13px; display: block;">คิดเป็น: <b style="color: #e65100;">${percent}%</b></span>
+                        <span style="color: #4e342e; font-size: 13px; display: block; margin-bottom: 2px;">คิดเป็น: <b style="color: #e65100;">${percent}%</b></span>
                         <span style="color: #4e342e; font-size: 13px; display: block;">จำนวน: <b style="color: #2e7d32;">${count.toLocaleString()}</b> ราย</span>
                     </div>
                 `;
@@ -796,8 +799,8 @@
                 chartArea: {width: '85%', height: '75%'},
                 legend: {position: 'right', textStyle: {fontSize: 12, color: '#4e342e'}},
                 colors: pieColors, 
-                pieSliceText: 'none', // 👈 เอาตัวเลขเปอร์เซ็นต์ออกจากบนวงกลม (ไม่ให้รก)
-                tooltip: { isHtml: true }, // 👈 เปิดใช้งาน Tooltip แบบ HTML ที่เราปรับแต่งเอง
+                pieSliceText: 'none', // 👈 ไม่ให้แสดงค่า % บนวงกลม (ตามรูปที่แนบมา)
+                tooltip: { isHtml: true }, // 👈 ใช้ Tooltip แบบ HTML
                 backgroundColor: 'transparent'
             };
 
