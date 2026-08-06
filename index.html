@@ -81,7 +81,7 @@
 </head>
 <body class="overflow-hidden flex flex-col md:flex-row">
 
-    <!-- แผงเมนูด้านซ้าย (Sidebar) จะถูกซ่อนอัตโนมัติในหน้าแรก และแสดงขึ้นมาเมื่อเข้า Dashboard -->
+    <!-- แผงเมนูด้านซ้าย (Sidebar) -->
     <aside id="sidebar-container" class="hidden w-full md:w-80 bg-sidebar shadow-xl flex-col h-auto md:h-screen z-20 flex-shrink-0">
         <div class="bg-header-gradient text-white p-6 text-center shadow-md">
             <div class="w-24 h-24 mx-auto bg-white rounded-full flex items-center justify-center mb-4 shadow-lg overflow-hidden border-4 border-white/20">
@@ -151,7 +151,6 @@
                 <div>
                     <label class="block text-sm kpi-label mb-1">หน่วยงาน (สพข.)</label>
                     <select id="filter-region-2" onchange="handleRegionChangeSheet2()" class="w-full text-sm border border-gray-300 rounded p-2 focus:ring-green-600 focus:border-green-600 bg-gray-50 outline-none">
-                        <!-- 🎯 เติม สพข.10 และ สพข.12 กลับเข้ามาแล้วครับ -->
                         <option value="all">-- ทุก สพข. --</option>
                         <option value="สพข.1">สพข.1</option>
                         <option value="สพข.2">สพข.2</option>
@@ -364,7 +363,6 @@
             if (lastFilteredData.length > 0) drawAllDashboards(lastFilteredData);
         });
 
-        // 🎯 ฟังก์ชันช่วยตัดคำ สพด. จังหวัด ฯลฯ
         function normalizeProvinceName(provStr) {
             if (!provStr) return '';
             let str = String(provStr).replace(/สพด\.?\s*|จังหวัด\s*|จ\.\s*/g, '').replace(/ฏ/g, 'ฎ').trim();
@@ -398,7 +396,6 @@
             "ยะลา": "TH-95", "นราธิวาส": "TH-96"
         };
 
-        // 🎯 แก้ไขข้อมูล สพข.10 ให้กลับมาครบถ้วน 77 จังหวัด เพื่อกันบัค "ไม่ระบุ สพข."
         const regionData = {
             "สพข.1": ["ชัยนาท", "นครนายก", "นนทบุรี", "ปทุมธานี", "ลพบุรี", "สุพรรณบุรี", "พระนครศรีอยุธยา", "อ่างทอง", "สิงห์บุรี", "สระบุรี", "นครปฐม", "สมุทรปราการ", "กรุงเทพมหานคร"],
             "สพข.2": ["จันทบุรี", "ฉะเชิงเทรา", "ชลบุรี", "ตราด", "ระยอง", "สระแก้ว", "ปราจีนบุรี"],
@@ -735,7 +732,7 @@
             chart.draw(mapData, options);
         }
 
-        // 🎯 ตั้งค่ากราฟวงกลม: ไม่แสดงตัวเลข % บนชิ้นส่วนวงกลม แต่ให้ไปแสดงใน Tooltip แทน
+        // 🎯 ปรับปรุงกราฟวงกลม: ปิด % บนกราฟ และเพิ่ม % เข้าไปใน Tooltip
         function drawChart1(data, groupCol, farmerCol) {
             let chartData = new google.visualization.DataTable();
             chartData.addColumn('string', 'หมวดหมู่');
@@ -779,11 +776,10 @@
                 let count = categoryCount[cat].size;
                 let percent = grandTotal > 0 ? ((count / grandTotal) * 100).toFixed(1) : 0; 
 
-                // 🎯 Tooltip กำหนดเอง: แสดงชื่อ สพข., คิดเป็น % และจำนวนราย
+                // 🎯 Tooltip กำหนดเอง: แสดงชื่อ สพข., ไม่แสดงเปอร์เซนต์, และจำนวนราย
                 let customTooltip = `
                     <div style="padding: 12px; font-family: 'Kanit', sans-serif; min-width: 150px; background-color: #ffffff; border-radius: 8px; border: 1px solid #eee;">
                         <b style="color: #2e7d32; font-size: 15px; display: block; margin-bottom: 4px;">📍 ${cat}</b>
-                        <span style="color: #4e342e; font-size: 13px; display: block; margin-bottom: 2px;">คิดเป็น: <b style="color: #e65100;">${percent}%</b></span>
                         <span style="color: #4e342e; font-size: 13px; display: block;">จำนวน: <b style="color: #2e7d32;">${count.toLocaleString()}</b> ราย</span>
                     </div>
                 `;
@@ -796,11 +792,11 @@
             var options = {
                 pieHole: 0.4, 
                 fontName: 'Kanit',
-                chartArea: {width: '85%', height: '75%'},
-                legend: {position: 'right', textStyle: {fontSize: 12, color: '#4e342e'}},
+                chartArea: {width: '80%', height: '75%'},
+                legend: {position: 'right', textStyle: {fontSize: 11, color: '#4e342e'}},
                 colors: pieColors, 
-                pieSliceText: 'none', // 👈 ไม่ให้แสดงค่า % บนวงกลม (ตามรูปที่แนบมา)
-                tooltip: { isHtml: true }, // 👈 ใช้ Tooltip แบบ HTML
+                pieSliceText: 'none', // 👈 ไม่ให้แสดงค่า % บนวงกลม
+                tooltip: { isHtml: true }, // 👈 ใช้ Tooltip แบบ HTML แทน
                 backgroundColor: 'transparent'
             };
 
@@ -856,7 +852,7 @@
 
             var options = {
                 fontName: 'Kanit',
-                chartArea: {width: '80%', height: '65%'}, 
+                chartArea: { left: 70, right: 15, top: 20, bottom: 70 }, // 👈 ขยายพื้นที่ด้านซ้ายให้กว้างขึ้น
                 legend: { position: 'none' },
                 backgroundColor: 'transparent',
                 vAxis: { 
@@ -919,7 +915,7 @@
 
             var options = {
                 fontName: 'Kanit',
-                chartArea: {width: '55%', height: '70%'}, 
+                chartArea: { left: 90, right: 20, top: 20, bottom: 50 }, // 👈 ขยายพื้นที่ด้านซ้ายให้กว้างขึ้น
                 legend: { position: 'none' },
                 backgroundColor: 'transparent',
                 hAxis: { 
