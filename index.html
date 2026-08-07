@@ -71,10 +71,11 @@
             padding-bottom: 10px;
         }
 
+        /* 🎯 เพิ่มกรอบเส้นแบ่งคอลัมน์ให้กับหัวตาราง */
         .custom-th { 
             background-color: #2e7d32 !important; 
             color: white !important; 
-            border-bottom: none !important;
+            border: 1px solid #1b5e20 !important; 
         }
         .custom-tbody tr:hover { background-color: #f1f8e9 !important; }
     </style>
@@ -311,9 +312,10 @@
                     </div>
                     
                     <div class="overflow-auto flex-1 w-full relative-z bg-white/60">
-                        <table class="w-full min-w-max divide-y divide-gray-200 border-collapse">
+                        <!-- 🎯 ใส่เส้นขอบ (border) ให้ตารางเพื่อแยกคอลัมน์ -->
+                        <table class="w-full min-w-max border-collapse border border-gray-200">
                             <thead id="table-head"></thead>
-                            <tbody class="bg-transparent divide-y divide-gray-200 custom-tbody" id="table-body"></tbody>
+                            <tbody class="bg-transparent custom-tbody" id="table-body"></tbody>
                         </table>
                     </div>
                     
@@ -556,22 +558,19 @@
             XLSX.writeFile(workbook, fileName);
         }
 
-        // 🎯 ฟังก์ชันแยกรายชื่อคนออกจากช่องเดียวกัน
         function extractFarmers(group, farmerStr, isSheet1) {
             let farmers = [];
             if (!farmerStr || farmerStr === '-' || farmerStr.trim() === '') return farmers;
 
             if (isSheet1) {
-                // แยกด้วยขึ้นบรรทัดใหม่, ลูกน้ำ, เครื่องหมายอัฒภาค, หรือ ช่องว่างนำหน้าตัวเลข
                 let parts = farmerStr.split(/\r?\n|,|;|\s+(?=\d+[\.\)])/g);
                 parts.forEach(p => {
-                    let name = p.replace(/^\(?\d+[\.\)]\s*/, '').trim(); // ลบเลข 1. หรือ 1) ออก
+                    let name = p.replace(/^\(?\d+[\.\)]\s*/, '').trim(); 
                     if (name.length > 0 && name !== '-') {
                         farmers.push(group + "_" + name);
                     }
                 });
             } else {
-                // สำหรับใบรับรอง ไม่ต้องหั่น
                 farmers.push(group + "_" + farmerStr.trim());
             }
             return farmers;
@@ -579,7 +578,6 @@
 
         function updateKPIs(data) {
             let groupCol = Object.keys(data[0]).find(k => k.includes("ชื่อกลุ่ม"));
-            // 🎯 กำหนดการค้นหาคอลัมน์ชื่อเกษตรกรให้เป๊ะที่สุด
             let farmerCol = Object.keys(data[0]).find(k => k.includes("รายชื่อสมาชิก")) 
                          || Object.keys(data[0]).find(k => k.includes("ชื่อเกษตรกร") && !k.includes("กลุ่ม") && !k.includes("ตำบล") && !k.includes("อำเภอ") && !k.includes("จังหวัด"));
             let areaCol = Object.keys(data[0]).find(k => k.includes("พื้นที่") || k.includes("ไร่"));
@@ -595,7 +593,6 @@
                 
                 if (group && group !== '-') groupsSet.add(group);
 
-                // ส่งไปหั่นชื่อ
                 let farmersInRow = extractFarmers(group, farmerStr, isSheet1);
                 farmersInRow.forEach(f => farmersSet.add(f));
 
@@ -1198,7 +1195,8 @@
                 headers.forEach((header) => {
                     let cellValue = row[header];
                     if (cellValue === undefined || cellValue === null || cellValue === '') cellValue = '-';
-                    bodyHTML += `<td class="px-5 py-3 whitespace-nowrap text-sm text-[#4e342e] border-b border-gray-200">${cellValue}</td>`;
+                    // 🎯 ใส่กรอบเส้นตารางให้กับทุกช่องข้อมูล (td)
+                    bodyHTML += `<td class="px-5 py-3 whitespace-nowrap text-sm text-[#4e342e] border border-gray-200">${cellValue}</td>`;
                 });
                 bodyHTML += '</tr>';
             });
